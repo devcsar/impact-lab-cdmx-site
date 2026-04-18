@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Claude Code · Arquitectura MCP · CDMX 01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#101a30; --panel-2:#16223d; --ink:#e7ecf5; --muted:#9aa6bf;
+    --acc:#5aa2ff; --green:#3fd08a; --amber:#f2b24a; --red:#ef5e6b; --purple:#9b7bff; --line:#1e2b49;
+    --clay:#D97757;
+    --font-sans:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    --font-serif:'Fraunces','Iowan Old Style','Apple Garamond','Times New Roman',serif;
+    --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+  .event-strip{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 28px;background:linear-gradient(90deg,#0d1428 0%,#141f3e 50%,#0d1428 100%);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;flex-wrap:wrap}
+  .event-strip .left{display:flex;align-items:center;gap:10px;font-weight:600}
+  .event-strip .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(63,208,138,.18);animation:pulseDot 1.6s infinite}
+  @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.6}}
+  .event-strip .right{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+  header.top{padding:28px 28px 22px;border-bottom:1px solid var(--line)}
+  .back-link{color:var(--purple);text-decoration:none;font-size:13px}
+  .back-link:hover{text-decoration:underline}
+  header.top h1{margin:10px 0 6px;font-family:var(--font-serif);font-size:36px;font-weight:400;letter-spacing:-0.02em;line-height:1.1;font-variation-settings:"opsz" 96,"SOFT" 20}
+  header.top h1 .brand{color:var(--clay);font-weight:500;font-style:italic;letter-spacing:-0.01em}
+  header.top h1 .edition{color:var(--purple);font-weight:500}
+  header.top p{margin:10px 0 0;color:var(--muted);font-size:14px;max-width:820px;line-height:1.6}
+  main{padding:28px 28px 40px;display:grid;gap:28px;max-width:1280px;margin:0 auto}
+  .section-title{font-family:var(--font-serif);font-size:22px;font-weight:400;font-style:italic;color:var(--clay);margin:0 0 6px}
+  .section-sub{color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.6}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px 26px}
+  .mermaid{background:transparent;display:flex;justify-content:center}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;padding:14px 18px;margin-top:14px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--muted)}
+  .legend b{color:var(--ink)}
+  .legend .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .chip.token{background:rgba(217,119,87,.15);color:var(--clay);border:1px solid rgba(217,119,87,.4)}
+  .chip.infra{background:rgba(90,162,255,.15);color:var(--acc);border:1px solid rgba(90,162,255,.4)}
+  .callout{background:linear-gradient(135deg,rgba(217,119,87,.1),rgba(155,123,255,.05));border:1px solid rgba(217,119,87,.3);border-left:4px solid var(--clay);border-radius:12px;padding:18px 22px}
+  .callout h3{margin:0 0 8px;font-family:var(--font-serif);font-size:20px;font-weight:500;color:var(--ink);font-style:italic}
+  .callout p{margin:0;color:var(--muted);line-height:1.7;font-size:14px}
+  .callout b{color:var(--ink)}
+  .cost-table{width:100%;border-collapse:collapse;font-size:13px}
+  .cost-table th{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .cost-table td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .cost-table td.who{font-weight:600}
+  .cost-table td.who.user{color:var(--clay)}
+  .cost-table td.who.infra{color:var(--acc)}
+  .cost-table td.amount{font-variant-numeric:tabular-nums;font-family:var(--font-mono);font-size:12px;color:var(--ink)}
+  .cost-table td.notes{color:var(--muted);font-size:12px;line-height:1.5}
+  .backend-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+  .backend-item{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .backend-item .icon{font-size:20px;margin-bottom:6px}
+  .backend-item h4{margin:4px 0 6px;font-size:14px;font-weight:600;color:var(--ink)}
+  .backend-item p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+  .backend-item code{font-family:var(--font-mono);font-size:11px;background:rgba(255,255,255,.05);padding:1px 6px;border-radius:4px;color:var(--acc)}
+  footer.credit{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:12px;padding:20px 28px 30px;border-top:1px solid var(--line);margin-top:8px}
+  footer.credit a{color:var(--acc);text-decoration:none;font-weight:600}
+  footer.credit a:hover{text-decoration:underline}
+  footer.credit .credit-meta{color:var(--muted);font-variant-numeric:tabular-nums;text-transform:uppercase;letter-spacing:.5px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="event-strip">
+  <div class="left"><span class="dot"></span>Impact Lab · CDMX 01</div>
+  <div class="right">
+    <span>Ciudad de México</span>
+    <span>·</span>
+    <span>sábado 18 de abril, 2026</span>
+  </div>
+</div>
+
+<header class="top">
+  <a href="./index.html" class="back-link">&larr; volver al dashboard</a>
+  <h1><span class="brand">Claude Code</span> · Arquitectura MCP · <span class="edition">CDMX 01</span></h1>
+  <p>Quién corre qué, por dónde viajan los datos, y — lo más importante — quién paga los tokens. Spoiler: <b style="color:var(--clay)">AgentCore no tiene modelo LLM</b>. Solo hospeda el MCP. El razonamiento y los tokens viven siempre en la cuenta Anthropic del asistente en su propio Claude Desktop / Cowork / Claude Code.</p>
+</header>
+
+<main>
+
+  <section class="card">
+    <h2 class="section-title">Vista general</h2>
+    <p class="section-sub">4 planos separados: cliente del asistente, Anthropic (LLM), AWS AgentCore (backend del MCP), portales CDMX (fuentes).</p>
+    <div class="mermaid">
+flowchart LR
+  subgraph U["👤 Asistente (laptop / móvil)"]
+    CD["Claude Desktop<br/>Cowork · Claude Code"]
+  end
+
+  subgraph ANT["☁️ Anthropic Cloud"]
+    CLAUDE["🧠 Claude<br/>Opus / Sonnet<br/><i>aquí vive el modelo</i>"]
+    BILL["💳 Token metering<br/><i>cuenta del asistente</i>"]
+    CLAUDE -.->|cobra tokens| BILL
+  end
+
+  subgraph AWS["☁️ AWS — AgentCore Runtime"]
+    direction TB
+    AUTH["🔐 JWT auth<br/>+ session isolation"]
+    MCP["📦 cdmx-mcp container<br/>FastMCP · Streamable HTTP"]
+    TOOLS["🔧 9 tools<br/>list_datasets · describe_dataset<br/>query_records · aggregate<br/>crime_hotspots · ecobici_status<br/>air_quality_now · denue_near<br/>cache_stats"]
+    CACHE["⚡ Cache in-memory<br/>TTL 15s–24h"]
+    AUTH --> MCP --> TOOLS --> CACHE
+  end
+
+  subgraph CDMX["🏛️ Fuentes abiertas (públicas)"]
+    OD["datos.cdmx.gob.mx<br/>OpenDataSoft v2.1"]
+    GBFS["ECOBICI GBFS<br/>Lyft Bikeshare"]
+    DENUE["DENUE · INEGI<br/>(requiere token)"]
+  end
+
+  subgraph OBS["📊 Observabilidad"]
+    CW["CloudWatch + OTEL<br/>tool calls · latencia · errores"]
+  end
+
+  CD -->|1 prompt| CLAUDE
+  CLAUDE -->|2 tool_use<br/>MCP CallTool vía HTTPS| AUTH
+  CACHE -.->|miss| OD
+  CACHE -.->|miss| GBFS
+  CACHE -.->|miss| DENUE
+  TOOLS -->|3 JSON result| CLAUDE
+  CLAUDE -->|4 respuesta final| CD
+  MCP -.->|traces| CW
+
+  classDef anthropic fill:#2a1810,stroke:#D97757,color:#fff
+  classDef aws fill:#0f1a30,stroke:#5aa2ff,color:#fff
+  classDef cdmx fill:#1a2e1a,stroke:#3fd08a,color:#fff
+  classDef user fill:#2a1f3a,stroke:#9b7bff,color:#fff
+  classDef obs fill:#1e1a2e,stroke:#f2b24a,color:#fff
+  class CLAUDE,BILL anthropic
+  class AUTH,MCP,TOOLS,CACHE aws
+  class OD,GBFS,DENUE cdmx
+  class CD user
+  class CW obs
+    </div>
+    <div class="legend">
+      <span><span class="chip token">🟠 Anthropic</span> <b>LLM y tokens</b> — cuenta del asistente</span>
+      <span><span class="chip infra">🔵 AWS</span> <b>AgentCore Runtime</b> — cuenta de infra del evento</span>
+      <span><b style="color:var(--green)">🟢 CDMX</b> fuentes públicas — gratis</span>
+      <span><b style="color:var(--amber)">🟡 Observabilidad</b> CloudWatch dashboards</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Flujo de tokens — el punto que te interesa</h2>
+    <p class="section-sub">Diagrama de secuencia de una consulta real. Nota dónde ocurre cobro de tokens (🟠) vs cobro de infra (🔵). AgentCore <b>nunca</b> consume tokens LLM.</p>
+    <div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as 👤 Asistente
+  participant CD as Claude Desktop<br/>(laptop)
+  participant API as Claude API<br/>(Anthropic)
+  participant AC as AgentCore Runtime<br/>(cdmx-mcp)
+  participant CX as Fuentes CDMX
+
+  U->>CD: "carpetas FGJ Cuauhtémoc 2025"
+  CD->>API: POST /messages<br/>prompt + mcp_servers config
+  Note over CD,API: 🟠 TOKENS IN<br/>factura Anthropic del asistente
+
+  API->>API: Claude razona<br/>decide llamar query_records
+  Note over API: 🟠 TOKENS de razonamiento<br/>factura Anthropic del asistente
+
+  API->>AC: tool_use → MCP CallTool<br/>(JSON-RPC sobre HTTPS)
+  Note over API,AC: 🔵 1 operación AgentCore<br/>~$0.00002 — factura AWS
+
+  AC->>AC: valida JWT<br/>ejecuta query_records
+  AC->>CX: GET /datasets/fgj/records
+  Note over AC,CX: 🟢 Gratis (portal público)
+  CX-->>AC: JSON con carpetas
+  AC-->>API: tool_result (payload JSON)
+
+  API->>API: Claude incorpora el JSON<br/>al contexto y redacta respuesta
+  Note over API: 🟠 TOKENS OUT<br/>prompt + tool_result + salida<br/>factura Anthropic del asistente
+
+  API-->>CD: mensaje final al usuario
+  CD-->>U: muestra análisis con datos reales
+    </div>
+    <div class="callout" style="margin-top:18px">
+      <h3>La idea que confirma tu intuición</h3>
+      <p>
+        <b>El modelo nunca vive en AgentCore</b>. AgentCore Runtime es un sandbox Python que corre tu MCP server — responde requests JSON-RPC, regresa JSON, punto. No hace inferencia LLM, no tiene acceso a los prompts del asistente.
+        <br/><br/>
+        Cuando un asistente del hackathon te pregunta "¿cuánto me va a costar usar el MCP?", la respuesta correcta es: <b>los tokens los pagas tú en tu cuenta Anthropic exactamente igual que si chatearas con Claude sin MCP</b>. La única diferencia es que cuando Claude decide usar una tool, se agrega el JSON del resultado a tu context window (eso sí consume unos tokens extra de contexto). La infra del MCP la paga quien organice el evento, y es órdenes de magnitud más barata que los tokens.
+      </p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Qué corre exactamente en el backend</h2>
+    <p class="section-sub">Solo 5 piezas. Todo stateless salvo la caché que vive en RAM del contenedor.</p>
+    <div class="backend-list">
+      <div class="backend-item">
+        <div class="icon">📦</div>
+        <h4>Container Python 3.12</h4>
+        <p>Imagen Docker con tu MCP. Entrypoint <code>cdmx-mcp</code> con transport <code>streamable-http</code> en puerto 8080. Stateless, horizontalmente escalable.</p>
+      </div>
+      <div class="backend-item">
+        <div class="icon">🔧</div>
+        <h4>FastMCP server</h4>
+        <p>Registra 9 tools + 2 resources. Usa decoradores <code>@mcp.tool()</code>. Maneja JSON-RPC 2.0 sobre HTTPS con SSE streaming.</p>
+      </div>
+      <div class="backend-item">
+        <div class="icon">🌐</div>
+        <h4>3 adapters HTTP</h4>
+        <p>Clientes <code>httpx</code> para OpenDataSoft, GBFS y DENUE. Cada uno con retry + timeout + rate-limit básico.</p>
+      </div>
+      <div class="backend-item">
+        <div class="icon">⚡</div>
+        <h4>Cache in-memory</h4>
+        <p>Dict keyed por SHA1 de los params. TTLs: 15 s para ECOBICI live, 60 s para aire, 1 h para list_datasets, 24 h para describe. Evita pegarle de más a los portales.</p>
+      </div>
+      <div class="backend-item">
+        <div class="icon">🔐</div>
+        <h4>AgentCore Runtime wrapper</h4>
+        <p>Provisto por AWS: JWT validation, session isolation, auto-scaling, cold-start mitigation, OTEL export a CloudWatch. Cero código propio — se configura con YAML.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Modelo de costos — quién paga qué</h2>
+    <p class="section-sub">Lo volví tabla para que sea fácil explicarlo a los organizadores y patrocinadores del evento.</p>
+    <table class="cost-table">
+      <thead>
+        <tr>
+          <th style="width:20%">Componente</th>
+          <th style="width:18%">Quién paga</th>
+          <th style="width:22%">Monto</th>
+          <th>Notas</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Tokens Claude (input)</b></td>
+          <td class="who user">Asistente · Anthropic</td>
+          <td class="amount">~$3 USD / 1M tokens<br/>(Sonnet 4.6)</td>
+          <td class="notes">Prompt del usuario + config de MCP + tool_result re-inyectado como contexto en cada turno.</td>
+        </tr>
+        <tr>
+          <td><b>Tokens Claude (output)</b></td>
+          <td class="who user">Asistente · Anthropic</td>
+          <td class="amount">~$15 USD / 1M tokens<br/>(Sonnet 4.6)</td>
+          <td class="notes">Respuesta textual + razonamiento + los tool_use calls (son tokens de salida que el modelo genera).</td>
+        </tr>
+        <tr>
+          <td><b>AgentCore CallTool</b></td>
+          <td class="who infra">Organizador · AWS</td>
+          <td class="amount">~$0.02 USD / 1K calls<br/>(aprox)</td>
+          <td class="notes">Cada vez que Claude invoca una tool. Pricing exacto varía por región — confirmar en AWS docs.</td>
+        </tr>
+        <tr>
+          <td><b>AgentCore ListTools / Ping</b></td>
+          <td class="who infra">Organizador · AWS</td>
+          <td class="amount">~$0.02 USD / 1K calls</td>
+          <td class="notes">Se invocan al iniciar sesión o health-check. Muy poco volumen.</td>
+        </tr>
+        <tr>
+          <td><b>CloudWatch logs + métricas</b></td>
+          <td class="who infra">Organizador · AWS</td>
+          <td class="amount">Free tier</td>
+          <td class="notes">5 GB de logs + 10 métricas custom gratis/mes. Un hackathon de 1 día entra cómodamente.</td>
+        </tr>
+        <tr>
+          <td><b>Egreso HTTP a CDMX</b></td>
+          <td class="who infra">Organizador · AWS</td>
+          <td class="amount">$0</td>
+          <td class="notes">Llamadas salientes de Fargate/AgentCore no tienen costo de ingreso desde portales públicos.</td>
+        </tr>
+        <tr>
+          <td><b>Uso de portales CDMX</b></td>
+          <td class="who" style="color:var(--green)">Nadie · dominio público</td>
+          <td class="amount">$0</td>
+          <td class="notes">datos.cdmx.gob.mx, GBFS ECOBICI, DENUE son gratis. Solo DENUE requiere token (gratis tras registro).</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout" style="margin-top:20px">
+      <h3>Escenario típico de un asistente en el hackathon</h3>
+      <p>
+        30 mensajes + 15 tool calls en una sesión de 1 hora →
+        <br/>
+        &nbsp;&nbsp;• Para el <b>asistente</b>: ~$0.50 – $2 USD en tokens (su cuenta Anthropic).
+        <br/>
+        &nbsp;&nbsp;• Para la <b>organización del evento</b>: ~$0.0003 USD en AgentCore.
+        <br/>
+        Con 80 asistentes trabajando en paralelo toda la tarde: infra total &lt; $5 USD.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="credit">
+  <span>by <a href="https://rohan.mx" target="_blank" rel="noopener">rohan.mx</a> · <a href="https://csar.dev" target="_blank" rel="noopener">csar.dev</a></span>
+  <span class="credit-meta">Impact Lab · CDMX 01 · abril 2026</span>
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      background: '#101a30',
+      primaryColor: '#16223d',
+      primaryTextColor: '#e7ecf5',
+      primaryBorderColor: '#5aa2ff',
+      lineColor: '#9aa6bf',
+      secondaryColor: '#1e2b49',
+      tertiaryColor: '#0b1220',
+      mainBkg: '#16223d',
+      nodeBorder: '#5aa2ff',
+      clusterBkg: 'rgba(255,255,255,0.02)',
+      clusterBorder: '#1e2b49',
+      titleColor: '#D97757',
+      edgeLabelBackground: '#101a30',
+      noteBkgColor: '#2a1810',
+      noteTextColor: '#fff',
+      noteBorderColor: '#D97757',
+      activationBkgColor: '#1e2b49',
+      sequenceNumberColor: '#D97757'
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { mirrorActors: false, boxMargin: 12, noteFontFamily: 'Inter Tight', messageFontFamily: 'Inter Tight' }
+  });
+</script>
+</body>
+</html>

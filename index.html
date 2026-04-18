@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Claude Code · Impact Lab · CDMX 01</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0b1220; --panel:#101a30; --panel-2:#16223d; --ink:#e7ecf5; --muted:#9aa6bf;
+    --acc:#5aa2ff; --green:#3fd08a; --amber:#f2b24a; --red:#ef5e6b; --purple:#9b7bff; --teal:#22c1c3; --line:#1e2b49;
+    --font-sans:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    --font-serif:'Fraunces','Iowan Old Style','Apple Garamond','Times New Roman',serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-feature-settings:"ss01","cv11";-webkit-font-smoothing:antialiased}
+  .event-strip{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 28px;background:linear-gradient(90deg,#0d1428 0%,#141f3e 50%,#0d1428 100%);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;flex-wrap:wrap}
+  .event-strip .left{display:flex;align-items:center;gap:10px;font-weight:600}
+  .event-strip .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(63,208,138,.18);animation:pulseDot 1.6s infinite}
+  @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.6}}
+  .event-strip .right{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+  header.top{padding:28px 28px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+  header.top h1{margin:0;font-family:var(--font-serif);font-size:36px;font-weight:400;letter-spacing:-0.02em;line-height:1.1;font-variation-settings:"opsz" 96, "SOFT" 20}
+  header.top h1 .brand{color:#D97757;font-weight:500;font-style:italic;letter-spacing:-0.01em}
+  header.top h1 .accent{color:var(--acc);font-style:italic;font-weight:500}
+  header.top h1 .edition{color:var(--purple);font-weight:500}
+  header.top p{margin:10px 0 0;color:var(--muted);font-size:13px;font-family:var(--font-sans)}
+  .pill{background:var(--panel-2);color:var(--muted);font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line)}
+  main{padding:22px 28px;display:grid;gap:18px}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  .kpi{background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .kpi .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+  .kpi .val{font-size:26px;font-weight:700;margin-top:6px}
+  .kpi .sub{color:var(--muted);font-size:11px;margin-top:4px}
+  .grid{display:grid;grid-template-columns: 1.6fr 1fr;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h3{margin:0 0 10px;font-size:14px;letter-spacing:.4px;color:#cfd7ea;text-transform:uppercase}
+  .chart-wrap{position:relative;height:480px}
+  .chart-wrap.small{height:280px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .controls button{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+  .controls button.active{background:var(--acc);border-color:var(--acc);color:#0b1220;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;user-select:none}
+  td.num,th.num{text-align:center;width:60px}
+  .bar{height:6px;background:var(--panel-2);border-radius:4px;overflow:hidden;margin-top:4px}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,#3fd08a,#5aa2ff)}
+  .rank{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--panel-2);font-weight:700;font-size:12px;border:1px solid var(--line)}
+  .rank.top{background:#f2b24a;color:#1a1305;border-color:#f2b24a}
+  .tag{display:inline-block;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:999px;font-size:11px;margin:2px 3px 0 0}
+  .tag.on{background:rgba(63,208,138,.15);border-color:rgba(63,208,138,.4);color:#8fe5b8}
+  .tag.off{opacity:.45}
+  .tag.partial{background:rgba(242,178,74,.15);border-color:rgba(242,178,74,.4);color:#f5cd88}
+  /* Recency badges */
+  .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+  .badge .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .badge.live      {background:rgba(34,193,195,.18); color:#7fe2e4; border-color:rgba(34,193,195,.45)}
+  .badge.live .dot {background:#22c1c3; box-shadow:0 0 0 0 rgba(34,193,195,.7); animation:pulse 2s infinite}
+  .badge.fresh     {background:rgba(63,208,138,.18); color:#8fe5b8; border-color:rgba(63,208,138,.45)}
+  .badge.fresh .dot{background:#3fd08a}
+  .badge.moderate     {background:rgba(242,178,74,.18); color:#f5cd88; border-color:rgba(242,178,74,.45)}
+  .badge.moderate .dot{background:#f2b24a}
+  .badge.stale        {background:rgba(239,94,107,.12); color:#f4a1a9; border-color:rgba(239,94,107,.35)}
+  .badge.stale .dot   {background:#ef5e6b}
+  .badge.veryold      {background:rgba(239,94,107,.22); color:#f4a1a9; border-color:rgba(239,94,107,.55)}
+  .badge.veryold .dot {background:#ef5e6b}
+  @keyframes pulse {
+    0%   {box-shadow:0 0 0 0 rgba(34,193,195,.6)}
+    70%  {box-shadow:0 0 0 6px rgba(34,193,195,0)}
+    100% {box-shadow:0 0 0 0 rgba(34,193,195,0)}
+  }
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .topic{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .topic .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .topic h4{margin:0;font-size:15px;line-height:1.2}
+  .topic .meta{color:var(--muted);font-size:12px}
+  .url-row{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .url-row a{color:#8ec3ff;text-decoration:none;word-break:break-all}
+  .url-row a:hover{text-decoration:underline}
+  .scores{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+  .score{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center}
+  .score .k{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+  .score .v{font-size:17px;font-weight:700;line-height:1.1;margin-top:2px}
+  .score.impact .v{color:var(--green)}
+  .score.data   .v{color:var(--acc)}
+  .score.feas   .v{color:var(--amber)}
+  .score.access .v{color:var(--purple)}
+  .score.recency .v{color:var(--teal)}
+  .last-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:6px 10px;background:var(--panel-2);border:1px dashed var(--line);border-radius:10px}
+  .last-row b{color:var(--ink);font-variant-numeric:tabular-nums}
+  details{margin-top:6px}
+  details summary{cursor:pointer;color:var(--acc);font-size:12px}
+  details p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+  .access-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  footer{color:var(--muted);font-size:11px;padding:14px 28px 30px;border-top:1px solid var(--line);margin-top:8px}
+  footer.credit{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px}
+  footer.credit a{color:var(--acc);text-decoration:none;font-weight:600}
+  footer.credit a:hover{text-decoration:underline}
+  footer.credit .credit-meta{color:var(--muted);font-variant-numeric:tabular-nums;text-transform:uppercase;letter-spacing:.5px;font-size:11px}
+  .pill-btn{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);font-family:inherit;transition:all 120ms}
+  .pill-btn:hover{background:linear-gradient(135deg,rgba(90,162,255,.18),rgba(155,123,255,.18));border-color:var(--acc);color:#fff}
+  /* Modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(5,9,20,.75);backdrop-filter:blur(6px);z-index:100;opacity:0;pointer-events:none;transition:opacity 180ms ease}
+  .modal-backdrop.open{opacity:1;pointer-events:auto}
+  .modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-48%) scale(.98);z-index:101;background:linear-gradient(180deg,#111d38 0%,#0d1528 100%);border:1px solid var(--line);border-radius:18px;padding:0;width:min(880px,92vw);max-height:86vh;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 200ms ease,transform 200ms ease;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(139,92,246,.1) inset;display:flex;flex-direction:column}
+  .modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 26px 14px;border-bottom:1px solid var(--line);gap:16px}
+  .modal-head h2{margin:0;font-family:var(--font-serif);font-size:26px;font-weight:400;letter-spacing:-0.02em;line-height:1.2;font-variation-settings:"opsz" 72,"SOFT" 20}
+  .modal-head h2 .accent{color:var(--acc);font-style:italic}
+  .modal-head .sub{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .modal-close{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .modal-close:hover{background:var(--red);border-color:var(--red);color:#fff}
+  .modal-body{padding:18px 26px 24px;overflow-y:auto}
+  .formula{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.25);border-radius:10px;padding:14px 16px;margin:0 0 18px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;color:#e5e7eb;line-height:1.7}
+  .formula b{color:#a78bfa}
+  .dim-grid{display:grid;gap:10px;margin-bottom:18px}
+  .dim{display:grid;grid-template-columns:140px 1fr auto;align-items:center;gap:14px;padding:12px 14px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px}
+  .dim .name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .dim .swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+  .dim .desc{color:var(--muted);font-size:12px;line-height:1.5}
+  .dim .range{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+  .fresc-tiers{display:grid;gap:6px}
+  .tier{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;padding:8px 12px;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:8px;font-size:12px}
+  .tier .dot{width:8px;height:8px;border-radius:50%}
+  .tier .range-label{color:var(--muted);font-variant-numeric:tabular-nums;min-width:90px}
+  .tier .label-text{color:var(--ink);font-weight:500}
+  .tier .score{font-variant-numeric:tabular-nums;font-weight:700;color:#a78bfa}
+  .section-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;font-weight:700}
+  .recency-badge-mini{display:inline-flex;gap:6px;align-items:center;font-size:11px}
+  /* MCP usage modal */
+  .mcp-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 18px;overflow-x:auto}
+  .mcp-tab{background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;padding:10px 14px;cursor:pointer;white-space:nowrap;transition:all 120ms;letter-spacing:.01em}
+  .mcp-tab:hover{color:var(--ink)}
+  .mcp-tab.active{color:#D97757;border-bottom-color:#D97757}
+  .mcp-panel{display:none;animation:fadeIn 180ms ease}
+  .mcp-panel.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .mcp-step{display:grid;grid-template-columns:28px 1fr;gap:12px;margin-bottom:16px;align-items:start}
+  .mcp-step .n{width:26px;height:26px;border-radius:50%;background:rgba(217,119,87,.15);border:1px solid rgba(217,119,87,.4);color:#D97757;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;margin-top:1px}
+  .mcp-step .body{font-size:13px;color:#cfd7ea;line-height:1.55}
+  .mcp-step .body b{color:var(--ink);font-weight:600}
+  .mcp-step .body code{background:var(--panel-2);border:1px solid var(--line);padding:1px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#8ec3ff}
+  .code-block{position:relative;background:#0a0f1e;border:1px solid var(--line);border-radius:10px;margin:8px 0 4px;overflow:hidden}
+  .code-block .lang{position:absolute;top:8px;left:12px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;font-family:inherit}
+  .code-block .copy-btn{position:absolute;top:6px;right:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-family:inherit;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;cursor:pointer;transition:all 120ms}
+  .code-block .copy-btn:hover{background:var(--acc);color:#0b1220;border-color:var(--acc)}
+  .code-block .copy-btn.copied{background:var(--green);border-color:var(--green);color:#0b1220}
+  .code-block pre{margin:0;padding:30px 14px 14px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.55;color:#e7ecf5}
+  .code-block pre .k{color:#c08fff}
+  .code-block pre .s{color:#8fe5b8}
+  .code-block pre .c{color:#6b7280;font-style:italic}
+  .code-block pre .n{color:#f5cd88}
+  .callout{background:rgba(90,162,255,.08);border:1px solid rgba(90,162,255,.25);border-left:3px solid var(--acc);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:12.5px;color:#cfd7ea;line-height:1.55}
+  .callout.warn{background:rgba(242,178,74,.08);border-color:rgba(242,178,74,.25);border-left-color:var(--amber)}
+  .callout b{color:var(--ink)}
+  .prompt-ex{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid #D97757;border-radius:8px;padding:12px 14px;margin:10px 0;font-size:13px;color:#e7ecf5;line-height:1.55;font-style:italic;position:relative}
+  .prompt-ex::before{content:"»";position:absolute;left:5px;top:7px;color:#D97757;font-size:18px;font-weight:700;font-style:normal}
+  .prompt-ex{padding-left:24px}
+  .prompt-ex .tool-chip{display:inline-block;background:rgba(217,119,87,.15);color:#D97757;border:1px solid rgba(217,119,87,.3);border-radius:4px;padding:0 6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;font-weight:600;font-style:normal;margin-right:4px}
+  .os-tag{display:inline-block;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 7px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-right:6px;vertical-align:middle}
+  .os-tag.win{color:#5aa2ff;border-color:rgba(90,162,255,.35);background:rgba(90,162,255,.1)}
+  .os-tag.mac{color:#9b7bff;border-color:rgba(155,123,255,.35);background:rgba(155,123,255,.1)}
+  .os-tag.linux{color:#f2b24a;border-color:rgba(242,178,74,.35);background:rgba(242,178,74,.1)}
+  @media (max-width: 980px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="event-strip">
+  <div class="left"><span class="dot"></span>Impact Lab · CDMX 01</div>
+  <div class="right">
+    <span>Ciudad de México</span>
+    <span>·</span>
+    <span>sábado 18 de abril, 2026</span>
+  </div>
+</div>
+<header class="top">
+  <div>
+    <h1><span class="brand">Claude Code</span> · Impact Lab · <span class="edition">CDMX 01</span></h1>
+    <p>Oportunidades sobre datos abiertos · 5 dimensiones: impacto · datos · factibilidad · accesibilidad · <b>frescura</b>. Última revisión: <span id="today">—</span></p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button id="openScoreModal" class="pill pill-btn" style="cursor:pointer">Score total /50 <span style="opacity:.6;margin-left:4px">ⓘ</span></button>
+    <span class="pill">Recencia calculada contra la fecha actual</span>
+    <a href="./timeline.html" class="pill" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;text-decoration:none;border:none;font-weight:600">▶ ver timeline interactivo</a>
+    <a href="./arquitectura.html" class="pill" style="background:linear-gradient(135deg,#D97757,#c96b4b);color:#fff;text-decoration:none;border:none;font-weight:600">◆ arquitectura MCP</a>
+    <button id="openMcpModal" class="pill pill-btn" style="background:linear-gradient(135deg,#22c1c3,#3fd08a);color:#0b1220;border:none;font-weight:700;cursor:pointer">⌘ cómo usar el MCP</button>
+  </div>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Tópicos evaluados</div><div class="val" id="k-count">—</div><div class="sub">10 dominios</div></div>
+    <div class="kpi"><div class="label">Score promedio</div><div class="val" id="k-avg">—</div><div class="sub">de 50 posibles</div></div>
+    <div class="kpi"><div class="label">Top del ranking</div><div class="val" id="k-top" style="font-size:16px">—</div><div class="sub" id="k-top-sub">—</div></div>
+    <div class="kpi"><div class="label">Datos frescos (≤90 d)</div><div class="val" id="k-fresh">—</div><div class="sub" id="k-fresh-sub">—</div></div>
+    <div class="kpi"><div class="label">Datos obsoletos (&gt;1 año)</div><div class="val" id="k-stale">—</div><div class="sub" id="k-stale-sub">—</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h3>Ranking por score</h3>
+      <div class="controls" id="sort-ctrl">
+        <button data-k="total" class="active">Score total</button>
+        <button data-k="impact">Impacto</button>
+        <button data-k="data">Datos</button>
+        <button data-k="feas">Factibilidad</button>
+        <button data-k="access">Accesibilidad</button>
+        <button data-k="recency">Frescura</button>
+      </div>
+      <div class="chart-wrap"><canvas id="rank"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Composición del score (top 6)</h3>
+      <div class="chart-wrap small"><canvas id="stack"></canvas></div>
+      <h3 style="margin-top:16px">Impacto vs. frescura</h3>
+      <div class="chart-wrap small"><canvas id="scatter"></canvas></div>
+    </div>
+  </section>
+
+  <section>
+    <h3 style="margin:6px 0 10px;color:#cfd7ea;font-size:14px;letter-spacing:.4px;text-transform:uppercase">Top 6 · acceso directo y frescura</h3>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="card">
+    <h3>Tabla comparativa · última fecha y recencia</h3>
+    <div style="overflow-x:auto">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Tópico</th>
+            <th>Última fecha</th>
+            <th>Recencia</th>
+            <th>Acceso</th>
+            <th class="num">Imp.</th>
+            <th class="num">Data</th>
+            <th class="num">Fact.</th>
+            <th class="num">Acc.</th>
+            <th class="num">Fresc.</th>
+            <th class="num">Total</th>
+            <th>URL</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Frescura evaluada por diferencia de días entre la fecha actual y la última fecha conocida de datos. Los badges se recalculan cada vez que se abre el dashboard.
+</footer>
+
+<script>
+const yes="Sí", no="No", partial="Parcial";
+const TODAY = new Date();
+document.getElementById('today').textContent = TODAY.toISOString().slice(0,10);
+
+// Recency scoring (1-10) y clasificación visual
+function computeRecency(lastISO){
+  const last = new Date(lastISO + "T00:00:00");
+  const days = Math.max(0, Math.floor((TODAY - last) / 86400000));
+  let score, cls, label;
+  if (days <= 1)       { score=10; cls='live';     label='en vivo'; }
+  else if (days <= 30) { score=9;  cls='fresh';    label=`hace ${days} d`; }
+  else if (days <= 90) { score=7;  cls='moderate'; label=`hace ${days} d`; }
+  else if (days <= 180){ score=5;  cls='moderate'; label=`hace ${Math.round(days/30)} meses`; }
+  else if (days <= 365){ score=3;  cls='stale';    label=`hace ${Math.round(days/30)} meses`; }
+  else                 { score=1;  cls='veryold';  label=`hace ${(days/365).toFixed(1)} años`; }
+  return { days, score, cls, label };
+}
+
+const DATA = [
+  {t:"Seguridad ciudadana y delitos", dom:"Justicia y seguridad",
+    url:"https://datos.cdmx.gob.mx/dataset/carpetas-de-investigacion-fgj-de-la-ciudad-de-mexico",
+    impact:10, data:10, feas:9, access:9, lastUpdate:"2026-03-31",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"Carpetas FGJ CDMX",
+    indicators:"Tasa/100k hab · % alto impacto · hot-spots horarios",
+    idea:"Mapa predictivo de riesgo, ruteo peatonal seguro, panel pre/post intervención."},
+  {t:"Movilidad urbana y transporte público", dom:"Movilidad",
+    url:"https://ecobici.cdmx.gob.mx/en/open-data/",
+    impact:10, data:10, feas:9, access:10, lastUpdate:"2026-04-17",
+    dl:yes, search:yes, api:yes, rt:yes,
+    sources:"ECOBICI GBFS, GTFS Metrobús/Metro",
+    indicators:"Aforo por estación · duración mediana · brecha modal",
+    idea:"Predictor de disponibilidad ECOBICI, recomendador multimodal, tablero de siniestros."},
+  {t:"Calidad del aire y salud respiratoria", dom:"Medio ambiente",
+    url:"https://aire.cdmx.gob.mx/",
+    impact:10, data:10, feas:8, access:8, lastUpdate:"2026-04-17",
+    dl:yes, search:partial, api:partial, rt:yes,
+    sources:"SEDEMA SIMAT/RAMA",
+    indicators:"Días IMECA>100 · PM2.5 por alcaldía · exposición escolar",
+    idea:"Forecast horario PM2.5, alerta escolar, rutas de baja exposición."},
+  {t:"Atención ciudadana y emergencias (911/LOCATEL)", dom:"Atención ciudadana",
+    url:"https://datos.cdmx.gob.mx/dataset/llamadas-numero-de-atencion-a-emergencias-911",
+    impact:9, data:9, feas:9, access:9, lastUpdate:"2025-12-31",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"C5 / ADIP / LOCATEL",
+    indicators:"Llamadas/1k hab · tiempo atención · reincidencia",
+    idea:"Clasificador NLP de motivos, ranking de puntos rojos, alerta a policía cívica."},
+  {t:"Desigualdad y desarrollo social", dom:"Desarrollo social",
+    url:"https://datos.cdmx.gob.mx/dataset/indice-de-desarrollo-social-de-la-ciudad-de-mexico-2020",
+    impact:10, data:9, feas:7, access:7, lastUpdate:"2020-12-31",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"EVALÚA CDMX · INEGI Censo",
+    indicators:"IDS por AGEB · brecha digital · rezago educativo",
+    idea:"Mapa de focalización de política social, simulador de inversión."},
+  {t:"Género y violencia de género", dom:"Seguridad / social",
+    url:"https://datos.cdmx.gob.mx/dataset/?groups=justicia-y-seguridad",
+    impact:10, data:8, feas:8, access:8, lastUpdate:"2026-03-31",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"FGJ desagregado · SESNSP",
+    indicators:"Feminicidios/100k · violencia familiar · acoso en transporte",
+    idea:"Ruta segura con riesgo por género, cobertura de LUNAS."},
+  {t:"Uso de suelo y vivienda", dom:"Territorio",
+    url:"https://sig.cdmx.gob.mx/",
+    impact:9, data:8, feas:7, access:9, lastUpdate:"2024-06-30",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"SIG CDMX · SEDUVI",
+    indicators:"Densidad · cambio de uso · vivienda vacante",
+    idea:"Monitor de gentrificación, detector de irregularidades PDU."},
+  {t:"Presupuesto y transparencia fiscal", dom:"Gobierno abierto",
+    url:"https://tudinero.cdmx.gob.mx/",
+    impact:8, data:8, feas:8, access:6, lastUpdate:"2026-01-31",
+    dl:yes, search:partial, api:partial, rt:no,
+    sources:"tudinero.cdmx · IECM",
+    indicators:"Gasto per cápita · % ejercido · participación",
+    idea:"Explorador visual de participativo, alerta de subejercicio."},
+  {t:"Clima, riesgos y gestión de emergencias", dom:"Riesgos",
+    url:"https://www.atlas.cdmx.gob.mx/",
+    impact:9, data:7, feas:7, access:6, lastUpdate:"2025-06-30",
+    dl:yes, search:yes, api:partial, rt:partial,
+    sources:"SGIRPC · Conagua",
+    indicators:"Encharcamientos · hundimientos · tiempo respuesta PC",
+    idea:"Alerta temprana hiperlocal, dashboard de riesgo."},
+  {t:"Agua y servicios básicos", dom:"Servicios urbanos",
+    url:"https://www.sacmex.cdmx.gob.mx/",
+    impact:9, data:7, feas:7, access:4, lastUpdate:"2024-12-31",
+    dl:partial, search:partial, api:no, rt:no,
+    sources:"SACMEX · SCALL SEDEMA",
+    indicators:"% tandeo · días sin agua · SCALL instalados",
+    idea:"Mapa de estrés hídrico, predictor de cortes, recomendador de pipas."},
+  {t:"Economía informal y unidades económicas", dom:"Economía",
+    url:"https://www.inegi.org.mx/app/mapa/denue/default.aspx",
+    impact:8, data:8, feas:7, access:10, lastUpdate:"2025-11-30",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"INEGI DENUE · SEDECO",
+    indicators:"Densidad UE · diversidad SIC · nacimiento/mortalidad",
+    idea:"Mapa de oportunidad MiPyMEs, recomendador de ubicación."},
+  {t:"Educación y acceso a PILARES", dom:"Educación",
+    url:"https://pilares.cdmx.gob.mx/",
+    impact:8, data:7, feas:7, access:6, lastUpdate:"2025-03-31",
+    dl:yes, search:partial, api:partial, rt:no,
+    sources:"SECTEI · SEP",
+    indicators:"Alumnos/aula · cobertura PILARES · deserción",
+    idea:"Recomendador de nuevas sedes, buscador ciudadano de becas."},
+  {t:"Salud pública y servicios médicos", dom:"Salud",
+    url:"https://www.datos.gob.mx/busca/organization/sa",
+    impact:10, data:6, feas:6, access:6, lastUpdate:"2024-06-30",
+    dl:yes, search:yes, api:partial, rt:no,
+    sources:"SEDESA · INEGI mortalidad",
+    indicators:"Cobertura hospitalaria · morbilidad evitable · vacunación",
+    idea:"Accesibilidad isocrónica, priorizador de brigadas."},
+  {t:"Residuos sólidos y limpieza urbana", dom:"Medio ambiente",
+    url:"https://www.sedema.cdmx.gob.mx/programas/programa/residuos-solidos",
+    impact:7, data:6, feas:7, access:3, lastUpdate:"2024-06-30",
+    dl:partial, search:no, api:no, rt:no,
+    sources:"SEDEMA Sistema de Limpia",
+    indicators:"kg/hab/día · % separación · frecuencia recolección",
+    idea:"Mapa ciudadano de reportes, optimizador de rutas."},
+  {t:"Participación ciudadana y transparencia", dom:"Gobierno abierto",
+    url:"https://datosabiertos.infocdmx.org.mx/",
+    impact:7, data:7, feas:7, access:8, lastUpdate:"2025-12-31",
+    dl:yes, search:yes, api:yes, rt:no,
+    sources:"InfoCDMX · IECM · PNT",
+    indicators:"Calificación transparencia · solicitudes · tiempo respuesta",
+    idea:"Ranking dinámico de transparencia, chatbot de acceso."}
+];
+
+// Enriquecer con recencia y total
+DATA.forEach(d => {
+  const r = computeRecency(d.lastUpdate);
+  d.daysOld = r.days;
+  d.recency = r.score;
+  d.recencyCls = r.cls;
+  d.recencyLabel = r.label;
+  d.total = d.impact + d.data + d.feas + d.access + d.recency;
+});
+
+// KPIs
+document.getElementById('k-count').textContent = DATA.length;
+const avg = DATA.reduce((a,b)=>a+b.total,0)/DATA.length;
+document.getElementById('k-avg').textContent = avg.toFixed(1);
+const topTopic = [...DATA].sort((a,b)=>b.total-a.total)[0];
+document.getElementById('k-top').textContent = topTopic.t;
+document.getElementById('k-top-sub').textContent = `Score ${topTopic.total}/50 · ${topTopic.dom}`;
+const fresh = DATA.filter(d=>d.daysOld<=90).length;
+const stale = DATA.filter(d=>d.daysOld>365).length;
+document.getElementById('k-fresh').textContent = fresh;
+document.getElementById('k-fresh-sub').textContent = `de ${DATA.length} tópicos`;
+document.getElementById('k-stale').textContent = stale;
+document.getElementById('k-stale-sub').textContent = `revisar antes de usar`;
+
+// Ranking bar
+const palette = { total:'#5aa2ff', impact:'#3fd08a', data:'#5aa2ff', feas:'#f2b24a', access:'#9b7bff', recency:'#22c1c3' };
+const max5 = (k)=> k==='total'?50:10;
+const ctxR = document.getElementById('rank');
+let rankChart;
+function renderRank(key){
+  const sorted = [...DATA].sort((a,b)=> b[key]-a[key]);
+  if(rankChart) rankChart.destroy();
+  rankChart = new Chart(ctxR, {
+    type:'bar',
+    data:{labels:sorted.map(d=>d.t),
+      datasets:[{label:key,data:sorted.map(d=>d[key]),backgroundColor:palette[key],borderRadius:6,barThickness:14}]},
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.x}/${max5(key)}`}}},
+      scales:{
+        x:{min:0,max:max5(key),ticks:{color:'#9aa6bf'},grid:{color:'#1e2b49'}},
+        y:{ticks:{color:'#e7ecf5',font:{size:11}},grid:{display:false}}
+      }
+    }
+  });
+}
+renderRank('total');
+document.querySelectorAll('#sort-ctrl button').forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll('#sort-ctrl button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); renderRank(b.dataset.k);};
+});
+
+// Stacked breakdown top 6 (5 componentes)
+const top6 = [...DATA].sort((a,b)=>b.total-a.total).slice(0,6);
+new Chart(document.getElementById('stack'),{
+  type:'bar',
+  data:{
+    labels: top6.map(d=>d.t.length>28?d.t.slice(0,26)+'…':d.t),
+    datasets:[
+      {label:'Impacto',data:top6.map(d=>d.impact),backgroundColor:'#3fd08a'},
+      {label:'Datos',data:top6.map(d=>d.data),backgroundColor:'#5aa2ff'},
+      {label:'Factibilidad',data:top6.map(d=>d.feas),backgroundColor:'#f2b24a'},
+      {label:'Accesibilidad',data:top6.map(d=>d.access),backgroundColor:'#9b7bff'},
+      {label:'Frescura',data:top6.map(d=>d.recency),backgroundColor:'#22c1c3'}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{color:'#cfd7ea',font:{size:10},boxWidth:10}}},
+    scales:{x:{stacked:true,ticks:{color:'#9aa6bf',font:{size:10}},grid:{display:false}},
+            y:{stacked:true,max:50,ticks:{color:'#9aa6bf'},grid:{color:'#1e2b49'}}}
+  }
+});
+
+// Scatter impacto vs frescura
+new Chart(document.getElementById('scatter'),{
+  type:'scatter',
+  data:{datasets:[{
+    label:'Tópicos',
+    data:DATA.map(d=>({x:d.recency,y:d.impact,r:4+d.data*0.8,_t:d.t,_days:d.daysOld})),
+    backgroundColor:'rgba(34,193,195,.55)',borderColor:'#22c1c3'
+  }]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw._t} · frescura ${c.raw.x} · ${c.raw._days} d · impacto ${c.raw.y}`}}},
+    scales:{
+      x:{min:0,max:10.5,title:{display:true,text:'Frescura',color:'#9aa6bf'},ticks:{color:'#9aa6bf'},grid:{color:'#1e2b49'}},
+      y:{min:6,max:10.5,title:{display:true,text:'Impacto ciudadano',color:'#9aa6bf'},ticks:{color:'#9aa6bf'},grid:{color:'#1e2b49'}}
+    }
+  }
+});
+
+function accTag(label, val){
+  const cls = val===yes?'on': val===partial?'partial':'off';
+  return `<span class="tag ${cls}">${label}: ${val}</span>`;
+}
+function recBadge(d, withDate=false){
+  const date = withDate ? ` · ${d.lastUpdate}` : '';
+  return `<span class="badge ${d.recencyCls}"><span class="dot"></span>${d.recencyLabel}${date}</span>`;
+}
+
+// Cards top 6
+const cards = document.getElementById('cards');
+cards.innerHTML = top6.map((d,i)=>`
+  <div class="topic">
+    <div class="hdr">
+      <h4>${i+1}. ${d.t}</h4>
+      <span class="tag">${d.total}/50</span>
+    </div>
+    <div class="meta">${d.dom} · ${d.sources}</div>
+    <div class="last-row">
+      <span>Última fecha disponible: <b>${d.lastUpdate}</b></span>
+      ${recBadge(d)}
+    </div>
+    <div class="url-row">
+      <span aria-hidden="true">🔗</span>
+      <a href="${d.url}" target="_blank" rel="noopener">${d.url}</a>
+    </div>
+    <div class="scores">
+      <div class="score impact"><div class="k">Impacto</div><div class="v">${d.impact}</div></div>
+      <div class="score data"><div class="k">Datos</div><div class="v">${d.data}</div></div>
+      <div class="score feas"><div class="k">Factib.</div><div class="v">${d.feas}</div></div>
+      <div class="score access"><div class="k">Acceso</div><div class="v">${d.access}</div></div>
+      <div class="score recency"><div class="k">Frescura</div><div class="v">${d.recency}</div></div>
+    </div>
+    <div class="access-row">
+      ${accTag('Descarga', d.dl)}
+      ${accTag('Buscador', d.search)}
+      ${accTag('API', d.api)}
+      ${accTag('Tiempo real', d.rt)}
+    </div>
+    <details>
+      <summary>Indicadores e idea de proyecto</summary>
+      <p><b>Indicadores:</b> ${d.indicators}</p>
+      <p><b>Idea:</b> ${d.idea}</p>
+    </details>
+  </div>
+`).join('');
+
+// Tabla
+const tbody = document.querySelector('#tbl tbody');
+function accessMini(d){
+  return `${accTag('DL', d.dl)}${accTag('🔎', d.search)}${accTag('API', d.api)}${accTag('RT', d.rt)}`;
+}
+function renderTable(sortKey='total',desc=true){
+  const s=[...DATA].sort((a,b)=> (desc?1:-1)*((b[sortKey]||0)-(a[sortKey]||0)) || a.t.localeCompare(b.t));
+  tbody.innerHTML = s.map((d,i)=>`
+    <tr>
+      <td class="num"><span class="rank ${i<3?'top':''}">${i+1}</span></td>
+      <td><b>${d.t}</b><div style="margin-top:3px;color:var(--muted);font-size:11px">${d.dom}</div></td>
+      <td style="white-space:nowrap"><b>${d.lastUpdate}</b><div style="color:var(--muted);font-size:11px">${d.daysOld} d atrás</div></td>
+      <td>${recBadge(d)}</td>
+      <td><div class="access-row">${accessMini(d)}</div></td>
+      <td class="num">${d.impact}</td>
+      <td class="num">${d.data}</td>
+      <td class="num">${d.feas}</td>
+      <td class="num">${d.access}</td>
+      <td class="num">${d.recency}</td>
+      <td class="num"><b>${d.total}</b><div class="bar"><span style="width:${(d.total/50)*100}%"></span></div></td>
+      <td><a href="${d.url}" target="_blank" rel="noopener" style="color:#8ec3ff;font-size:12px;word-break:break-all">${new URL(d.url).hostname}</a></td>
+    </tr>
+  `).join('');
+}
+renderTable();
+const tblKeys=[null,'t','lastUpdate','recency',null,'impact','data','feas','access','recency','total',null];
+document.querySelectorAll('#tbl th').forEach((th,idx)=>{
+  const k = tblKeys[idx]; if(!k) return;
+  let desc=true; th.onclick=()=>{desc=!desc; renderTable(k,desc);};
+});
+
+// --- Score modal ---
+const modalBackdrop = document.createElement('div');
+modalBackdrop.className = 'modal-backdrop';
+modalBackdrop.id = 'scoreModalBackdrop';
+document.body.appendChild(modalBackdrop);
+
+const modal = document.createElement('div');
+modal.className = 'modal';
+modal.id = 'scoreModal';
+modal.setAttribute('role','dialog');
+modal.setAttribute('aria-modal','true');
+modal.setAttribute('aria-labelledby','scoreModalTitle');
+modal.innerHTML = `
+  <div class="modal-head">
+    <div>
+      <h2 id="scoreModalTitle"><span class="accent">Cómo se calcula</span> el score</h2>
+      <p class="sub">Cada tópico se evalúa en 5 dimensiones, cada una de 0 a 10. El total posible es <b>50 puntos</b>.</p>
+    </div>
+    <button class="modal-close" id="closeScoreModal" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="formula"><b>score</b> = impacto + datos + factibilidad + accesibilidad + frescura &nbsp;&nbsp;<span style="color:#6b7280">(máx 10 c/u &rarr; 50 total)</span></div>
+
+    <div class="section-title">Las 5 dimensiones</div>
+    <div class="dim-grid">
+      <div class="dim">
+        <div class="name"><span class="swatch" style="background:#ef5e6b"></span>Impacto</div>
+        <div class="desc">Relevancia social: qué tan directa es la mejora a la vida del ciudadano si se construye algo útil sobre estos datos.</div>
+        <div class="range">0–10</div>
+      </div>
+      <div class="dim">
+        <div class="name"><span class="swatch" style="background:#f2b24a"></span>Datos</div>
+        <div class="desc">Volumen, granularidad y calidad: ¿hay suficiente histórico, columnas ricas, geolocalización, desagregación territorial?</div>
+        <div class="range">0–10</div>
+      </div>
+      <div class="dim">
+        <div class="name"><span class="swatch" style="background:#3fd08a"></span>Factibilidad</div>
+        <div class="desc">¿Se puede construir un prototipo en 24–48 h? Considera formato de datos, facilidad de análisis y barrera técnica.</div>
+        <div class="range">0–10</div>
+      </div>
+      <div class="dim">
+        <div class="name"><span class="swatch" style="background:#5aa2ff"></span>Accesibilidad</div>
+        <div class="desc">¿Hay API, descarga directa, buscador web? Se premia infraestructura programable (API REST, OData, GBFS).</div>
+        <div class="range">0–10</div>
+      </div>
+      <div class="dim">
+        <div class="name"><span class="swatch" style="background:#9b7bff"></span>Frescura</div>
+        <div class="desc">Qué tan recientes son los datos. Se recalcula contra la fecha actual cada vez que abres el dashboard.</div>
+        <div class="range">0–10</div>
+      </div>
+    </div>
+
+    <div class="section-title">Tiers de frescura (automáticos)</div>
+    <div class="fresc-tiers">
+      <div class="tier"><span class="dot" style="background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.25)"></span><span class="range-label">≤ 1 día</span><span class="label-text">En vivo</span><span class="score">10/10</span></div>
+      <div class="tier"><span class="dot" style="background:#3fd08a"></span><span class="range-label">≤ 30 días</span><span class="label-text">Fresco</span><span class="score">9/10</span></div>
+      <div class="tier"><span class="dot" style="background:#22c1c3"></span><span class="range-label">≤ 90 días</span><span class="label-text">Moderado (reciente)</span><span class="score">7/10</span></div>
+      <div class="tier"><span class="dot" style="background:#f2b24a"></span><span class="range-label">≤ 180 días</span><span class="label-text">Moderado (semestral)</span><span class="score">5/10</span></div>
+      <div class="tier"><span class="dot" style="background:#ef5e6b"></span><span class="range-label">≤ 365 días</span><span class="label-text">Obsoleto</span><span class="score">3/10</span></div>
+      <div class="tier"><span class="dot" style="background:#6b7280"></span><span class="range-label">&gt; 1 año</span><span class="label-text">Muy obsoleto</span><span class="score">1/10</span></div>
+    </div>
+
+    <div class="section-title">Cómo se interpreta</div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.6;margin:0">
+      Un score alto no solo dice "hay muchos datos" — significa que el tópico combina <b style="color:var(--ink)">impacto social real</b>, <b style="color:var(--ink)">datos explotables ahora</b> y <b style="color:var(--ink)">vías de acceso programáticas</b>.
+      La frescura actúa como factor correctivo: dos datasets equivalentes en las otras dimensiones se separan en el ranking según qué tan viva está su fuente.
+      Por eso ECOBICI y SIMAT (actualización en vivo) dominan el top, mientras que fuentes congeladas hace años caen sin importar lo valiosas que fueron.
+    </p>
+  </div>
+`;
+document.body.appendChild(modal);
+
+function openModal(){ modalBackdrop.classList.add('open'); modal.classList.add('open'); document.body.style.overflow='hidden'; }
+function closeModal(){ modalBackdrop.classList.remove('open'); modal.classList.remove('open'); document.body.style.overflow=''; }
+
+document.getElementById('openScoreModal').addEventListener('click', openModal);
+document.getElementById('closeScoreModal').addEventListener('click', closeModal);
+modalBackdrop.addEventListener('click', closeModal);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') { closeModal(); closeMcpModal(); } });
+
+// --- MCP usage modal ---
+const mcpBackdrop = document.createElement('div');
+mcpBackdrop.className = 'modal-backdrop';
+mcpBackdrop.id = 'mcpModalBackdrop';
+document.body.appendChild(mcpBackdrop);
+
+const mcpModal = document.createElement('div');
+mcpModal.className = 'modal';
+mcpModal.id = 'mcpModal';
+mcpModal.setAttribute('role','dialog');
+mcpModal.setAttribute('aria-modal','true');
+mcpModal.setAttribute('aria-labelledby','mcpModalTitle');
+mcpModal.style.width = 'min(960px,94vw)';
+mcpModal.innerHTML = `
+  <div class="modal-head">
+    <div>
+      <h2 id="mcpModalTitle"><span class="accent" style="color:#D97757">Cómo usar</span> el MCP de CDMX</h2>
+      <p class="sub">Conecta <code style="color:#8ec3ff;background:rgba(90,162,255,.1);padding:1px 6px;border-radius:4px;font-size:12px">cdmx-mcp</code> a Claude Desktop o Claude Code y tendrás 9 tools con acceso directo a los datos abiertos de la Ciudad de México.</p>
+    </div>
+    <button class="modal-close" id="closeMcpModal" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="mcp-tabs" role="tablist">
+      <button class="mcp-tab active" data-tab="desktop">Claude Desktop</button>
+      <button class="mcp-tab" data-tab="code">Claude Code (CLI)</button>
+      <button class="mcp-tab" data-tab="cowork">Cowork</button>
+      <button class="mcp-tab" data-tab="prompts">Ejemplos de prompts</button>
+      <button class="mcp-tab" data-tab="tools">Tools disponibles</button>
+    </div>
+
+    <!-- Claude Desktop -->
+    <div class="mcp-panel active" data-panel="desktop">
+      <div class="mcp-step">
+        <div class="n">1</div>
+        <div class="body">
+          <b>Abrí el archivo de configuración</b> desde Claude Desktop:
+          <b style="color:#D97757">Settings → Developer → Edit Config</b>. Esto crea y abre el JSON en el path correcto según tu SO:
+          <div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.8">
+            <span class="os-tag win">Win</span><code>%APPDATA%\\Claude\\claude_desktop_config.json</code><br>
+            <span class="os-tag mac">Mac</span><code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcp-step">
+        <div class="n">2</div>
+        <div class="body">
+          <b>Pegá esta configuración</b> (ajustá la ruta a donde clonaste el repo):
+          <div class="code-block" data-lang="JSON">
+<pre><span class="k">{</span>
+  <span class="s">"mcpServers"</span>: <span class="k">{</span>
+    <span class="s">"cdmx"</span>: <span class="k">{</span>
+      <span class="s">"command"</span>: <span class="s">"uv"</span>,
+      <span class="s">"args"</span>: [
+        <span class="s">"--directory"</span>,
+        <span class="s">"C:/Users/tu-usuario/ruta/a/cdmx-mcp"</span>,
+        <span class="s">"run"</span>,
+        <span class="s">"cdmx-mcp"</span>
+      ]
+    <span class="k">}</span>
+  <span class="k">}</span>
+<span class="k">}</span></pre>
+          </div>
+          <div class="callout warn"><b>Windows:</b> usá <code style="background:var(--panel);padding:0 4px;border-radius:3px">/</code> o <code style="background:var(--panel);padding:0 4px;border-radius:3px">\\\\</code> en las rutas — JSON no acepta backslash suelto.</div>
+        </div>
+      </div>
+
+      <div class="mcp-step">
+        <div class="n">3</div>
+        <div class="body">
+          <b>Cerrá Claude Desktop completamente</b> (File → Quit, o matá el proceso — la X sólo minimiza) y volvé a abrir.
+        </div>
+      </div>
+
+      <div class="mcp-step">
+        <div class="n">4</div>
+        <div class="body">
+          <b>Verificá:</b> en la barra inferior del chat aparece el ícono de herramientas con <b style="color:#D97757">cdmx · 9 tools</b>. Hacé click para listar <code>list_datasets</code>, <code>crime_hotspots</code>, <code>ecobici_status</code>, etc.
+          <div class="callout"><b>¿No aparece uv?</b> Claude Desktop no hereda el PATH del shell. Poné la ruta absoluta: <code>"command": "C:/Users/tu-usuario/.cargo/bin/uv.exe"</code> (usá <code>where uv</code> en PowerShell para encontrarlo).</div>
+          <div class="callout warn"><b>Logs si algo falla:</b> <code>%APPDATA%\\Claude\\logs\\mcp-server-cdmx.log</code> guarda el stderr del server.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Claude Code -->
+    <div class="mcp-panel" data-panel="code">
+      <div class="mcp-step">
+        <div class="n">1</div>
+        <div class="body">
+          <b>Registrá el MCP con un solo comando</b> desde cualquier directorio:
+          <div class="code-block" data-lang="bash">
+<pre><span class="c"># Linux / macOS</span>
+claude mcp add cdmx -- uv --directory /ruta/absoluta/a/cdmx-mcp run cdmx-mcp
+
+<span class="c"># Windows (PowerShell, usando la ruta típica con @ y backslashes)</span>
+claude mcp add cdmx -- uv --directory C:\\Users\\rintzin\\@\\delta\\cdmx-mcp run cdmx-mcp</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcp-step">
+        <div class="n">2</div>
+        <div class="body">
+          <b>O declaralo por proyecto</b> — creá un <code>.mcp.json</code> en la raíz del repo y cualquier persona que lo clone lo tendrá listo:
+          <div class="code-block" data-lang="JSON">
+<pre><span class="k">{</span>
+  <span class="s">"mcpServers"</span>: <span class="k">{</span>
+    <span class="s">"cdmx"</span>: <span class="k">{</span>
+      <span class="s">"command"</span>: <span class="s">"uv"</span>,
+      <span class="s">"args"</span>: [<span class="s">"--directory"</span>, <span class="s">"./cdmx-mcp"</span>, <span class="s">"run"</span>, <span class="s">"cdmx-mcp"</span>]
+    <span class="k">}</span>
+  <span class="k">}</span>
+<span class="k">}</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcp-step">
+        <div class="n">3</div>
+        <div class="body">
+          <b>Dentro de una sesión de Claude Code</b>, verificá con el slash command:
+          <div class="code-block" data-lang="claude">
+<pre><span class="n">/mcp</span>
+  cdmx   connected   9 tools</pre>
+          </div>
+          O listalo desde la terminal sin entrar: <code>claude mcp list</code>.
+        </div>
+      </div>
+
+      <div class="mcp-step">
+        <div class="n">4</div>
+        <div class="body">
+          <b>Test manual sin Claude</b> — el server habla JSON-RPC por stdio, así que podés hacer un smoke test con el inspector oficial:
+          <div class="code-block" data-lang="bash">
+<pre>npx @modelcontextprotocol/inspector uv --directory /ruta/a/cdmx-mcp run cdmx-mcp</pre>
+          </div>
+          <div class="callout"><b>¿Aparece <code>EOF while parsing</code> al correr <code>uv run cdmx-mcp</code> directamente?</b> No es un bug — el server está esperando JSON-RPC y un <code>\\n</code> no es JSON válido. Significa que arrancó OK.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cowork -->
+    <div class="mcp-panel" data-panel="cowork">
+      <div class="mcp-step">
+        <div class="n">1</div>
+        <div class="body">
+          <b>En Cowork</b>, abrí el panel de MCPs/Plugins desde la UI y apuntá al <code>.mcp.json</code> del repo, o pegá la misma configuración de Claude Desktop en el editor de MCPs.
+        </div>
+      </div>
+      <div class="mcp-step">
+        <div class="n">2</div>
+        <div class="body">
+          <b>Reiniciá la sesión</b>. Cowork va a resolver los tools igual que Desktop — los 9 aparecen bajo el namespace <code>cdmx</code>.
+        </div>
+      </div>
+      <div class="mcp-step">
+        <div class="n">3</div>
+        <div class="body">
+          <b>Uso recomendado en Cowork</b>: empezá cada sesión con un <code>describe_dataset("fgj")</code> para que Claude vea el schema real antes de consultar — así evitás adivinar nombres de columnas.
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompts -->
+    <div class="mcp-panel" data-panel="prompts">
+      <p style="color:var(--muted);font-size:13px;margin:0 0 12px">Ejemplos listos para copiar/pegar. Cada uno dispara 1-3 tools y devuelve datos reales de la CDMX.</p>
+
+      <div class="section-title" style="margin-top:4px">Seguridad y crimen (FGJ)</div>
+      <div class="prompt-ex"><span class="tool-chip">crime_hotspots</span>Dame las top 10 colonias con más delitos en Cuauhtémoc durante 2025. Para las 3 primeras, explicá en una línea qué tipo de delito predomina.</div>
+      <div class="prompt-ex"><span class="tool-chip">aggregate</span>Agrupá los delitos de 2025 en CDMX por <code>categoria_delito</code> y dame el top 15 con conteos.</div>
+      <div class="prompt-ex"><span class="tool-chip">query_records</span>Tráeme 50 carpetas de investigación de 2025 en Benito Juárez ordenadas por <code>fecha_hecho desc</code>, seleccionando sólo <code>delito, colonia_hecho, fecha_hecho</code>.</div>
+
+      <div class="section-title">Movilidad (ECOBICI en tiempo real)</div>
+      <div class="prompt-ex"><span class="tool-chip">ecobici_status</span>¿Cuántas bicis y anclajes libres hay ahora mismo en las estaciones a menos de 500 m del Ángel de la Independencia (19.4271, -99.1676)?</div>
+      <div class="prompt-ex"><span class="tool-chip">ecobici_status</span>Dame las 10 estaciones con mayor disponibilidad de bicis en CDMX en este momento y hacé una tabla markdown.</div>
+
+      <div class="section-title">Calidad del aire (SIMAT)</div>
+      <div class="prompt-ex"><span class="tool-chip">air_quality_now</span>¿Cuál es el índice de calidad del aire más reciente por zona? Ordená de peor a mejor y resaltá en rojo las zonas con AQI &gt; 100.</div>
+
+      <div class="section-title">Negocios cerca (DENUE · requiere INEGI_TOKEN)</div>
+      <div class="prompt-ex"><span class="tool-chip">denue_near</span>Encontrá los restaurantes en un radio de 300 m del Zócalo (19.4326, -99.1332) y clasificalos por tipo de cocina.</div>
+
+      <div class="section-title">Descubrimiento del catálogo</div>
+      <div class="prompt-ex"><span class="tool-chip">list_datasets</span><span class="tool-chip">describe_dataset</span>Buscá datasets del portal CDMX que contengan "movilidad" y para los 3 primeros, dame el schema y la fecha de última actualización.</div>
+
+      <div class="section-title">Combos (más de un tool)</div>
+      <div class="prompt-ex"><span class="tool-chip">crime_hotspots</span><span class="tool-chip">denue_near</span>Para la colonia con más robos en Cuauhtémoc 2025, dame también las unidades económicas del DENUE a 300 m del centroide — quiero saber si predominan comercios o servicios.</div>
+      <div class="prompt-ex"><span class="tool-chip">ecobici_status</span><span class="tool-chip">air_quality_now</span>¿Es buen momento para moverse en bici? Cruzá disponibilidad ECOBICI cerca de Polanco con el AQI de la zona NOROESTE ahora mismo.</div>
+    </div>
+
+    <!-- Tools -->
+    <div class="mcp-panel" data-panel="tools">
+      <p style="color:var(--muted);font-size:13px;margin:0 0 12px">Las 9 tools que expone el servidor. Claude las elige automáticamente según el prompt.</p>
+      <div class="dim-grid">
+        <div class="dim"><div class="name"><span class="swatch" style="background:#5aa2ff"></span>list_datasets</div><div class="desc">Catálogo del portal. Búsqueda libre + paginado. <code style="font-size:11px">search?, limit</code></div><div class="range">catálogo</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#5aa2ff"></span>describe_dataset</div><div class="desc">Schema real del datastore (columnas, tipos, total de filas). Usa shortcuts <code style="font-size:11px">fgj · 911 · ids · aire</code></div><div class="range">schema</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#5aa2ff"></span>query_records</div><div class="desc">Consulta SQL contra <code style="font-size:11px">datastore_search_sql</code>. Soporta <code style="font-size:11px">where · select · order_by · limit · offset</code></div><div class="range">SQL</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#5aa2ff"></span>aggregate</div><div class="desc">GROUP BY server-side. Evita bajar miles de filas — corre PostgreSQL en el portal.</div><div class="range">GROUP BY</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#D97757"></span>crime_hotspots</div><div class="desc">Receta FGJ: top colonias/alcaldías por crimen, filtros por año/alcaldía/categoría.</div><div class="range">receta</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#3fd08a"></span>ecobici_status</div><div class="desc">GBFS en vivo: bicis y docks libres por estación, búsqueda por radio.</div><div class="range">real-time</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#22c1c3"></span>air_quality_now</div><div class="desc">Índice SIMAT más reciente por zona (NOROESTE, CENTRO, SURESTE, …).</div><div class="range">horaria</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#f2b24a"></span>denue_near</div><div class="desc">Unidades económicas del DENUE (INEGI) alrededor de un punto. Requiere token gratuito.</div><div class="range">geo</div></div>
+        <div class="dim"><div class="name"><span class="swatch" style="background:#9b7bff"></span>cache_stats</div><div class="desc">Debug: cuántas respuestas hay en cache y TTL activo. Útil en demos.</div><div class="range">meta</div></div>
+      </div>
+      <div class="callout"><b>Recursos bonus:</b> <code>cdmx://guide/fgj</code> y <code>cdmx://guide/top5</code> — Claude los lee automáticamente cuando se los pedís por URI.</div>
+    </div>
+  </div>
+`;
+document.body.appendChild(mcpModal);
+
+function openMcpModal(){ mcpBackdrop.classList.add('open'); mcpModal.classList.add('open'); document.body.style.overflow='hidden'; }
+function closeMcpModal(){ mcpBackdrop.classList.remove('open'); mcpModal.classList.remove('open'); document.body.style.overflow=''; }
+
+document.getElementById('openMcpModal').addEventListener('click', openMcpModal);
+document.getElementById('closeMcpModal').addEventListener('click', closeMcpModal);
+mcpBackdrop.addEventListener('click', closeMcpModal);
+
+// Tabs
+mcpModal.querySelectorAll('.mcp-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const target = tab.dataset.tab;
+    mcpModal.querySelectorAll('.mcp-tab').forEach(t => t.classList.toggle('active', t === tab));
+    mcpModal.querySelectorAll('.mcp-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === target));
+    mcpModal.querySelector('.modal-body').scrollTop = 0;
+  });
+});
+
+// Copy-to-clipboard buttons on every code block
+mcpModal.querySelectorAll('.code-block').forEach(block => {
+  const lang = block.dataset.lang || '';
+  if (lang) {
+    const tag = document.createElement('span');
+    tag.className = 'lang';
+    tag.textContent = lang;
+    block.appendChild(tag);
+  }
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'copiar';
+  btn.addEventListener('click', async () => {
+    const pre = block.querySelector('pre');
+    const txt = pre ? pre.innerText : '';
+    try {
+      await navigator.clipboard.writeText(txt);
+      btn.textContent = '✓ copiado';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'copiar'; btn.classList.remove('copied'); }, 1400);
+    } catch (e) {
+      btn.textContent = 'error';
+      setTimeout(() => { btn.textContent = 'copiar'; }, 1400);
+    }
+  });
+  block.appendChild(btn);
+});
+</script>
+<footer class="credit">
+  <span>by <a href="https://rohan.mx" target="_blank" rel="noopener">rohan.mx</a> · <a href="https://csar.dev" target="_blank" rel="noopener">csar.dev</a></span>
+  <span class="credit-meta">Impact Lab · CDMX 01 · abril 2026</span>
+</footer>
+</body>
+</html>
